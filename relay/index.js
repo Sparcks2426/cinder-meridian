@@ -1,6 +1,6 @@
 // The meeting place for Cinder Meridian. A host's game keeps one link here and says which rooms it has open; friends see the list and
 // are connected through to that host. Matches run on the host's PC: this only passes bytes along, keeps nothing and writes no names down.
-import http from 'node:http'; import crypto from 'node:crypto'; import { WebSocketServer } from 'ws';
+import http from 'node:http'; import crypto from 'node:crypto'; import { WebSocketServer } from 'ws'; import { pass, stop } from './second.js';
 const MOST = { hosts: 40, perAddress: 12, links: 300, friends: 6, late: 4 << 20 }, hosts = new Map(), waiting = new Map(), id = (n = 9) => crypto.randomBytes(n).toString('base64url');
 const str = (s, n) => String(s ?? '').replace(/[\p{C}]/gu, '').slice(0, n), int = (n, top) => Math.max(0, Math.min(top, Math.trunc(+n) || 0));
 // Render puts the visitor's address last in this list; anything before it could be made up.
@@ -11,7 +11,9 @@ const server = http.createServer((q, r) => {
   const say = (c, o) => r.writeHead(c, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(o));
   if (q.method !== 'GET') return say(405, {}); if (q.url === '/health') return say(200, { ok: true }); if (q.url === '/matches') return say(200, { cm: 1, hosts: [...hosts.values()].filter((h) => h.version).map((h) => ({ id: h.id, version: h.version, build: h.build, rooms: h.rooms })) }); say(404, {});
 });
-const wss = new WebSocketServer({ server, maxPayload: 1 << 20, perMessageDeflate: false, verifyClient: ({ req }) => !req.headers.origin && wss.clients.size < MOST.links && [...wss.clients].filter((c) => c.at === from(req)).length < MOST.perAddress });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20, perMessageDeflate: false, verifyClient: ({ req }) => !req.headers.origin && wss.clients.size < MOST.links && [...wss.clients].filter((c) => c.at === from(req)).length < MOST.perAddress });
+// These three are Cinder Meridian's; any other connection is for Sundermarch.
+server.on('upgrade', (q, sock, head) => { const p = q.url.split('?')[0]; if (p !== '/host' && p !== '/join' && p !== '/carry') return pass(q, sock, head); wss.handleUpgrade(q, sock, head, (w) => wss.emit('connection', w, q)); });
 // Two ends that belong together: what one sends goes to the other, and when one goes, so does the other. A side that falls far behind is dropped.
 function join(a, b) {
   for (const [x, y] of [[a, b], [b, a]]) { x.on('message', (d, bin) => { if (!bin || y.readyState !== 1) return; if (y.bufferedAmount > MOST.late) return y.terminate(); y.send(d, { binary: true }); }); x.on('close', () => y.close()); }
@@ -31,5 +33,5 @@ wss.on('connection', (w, q) => {
   w.close(1008, 'unknown');
 });
 setInterval(() => { for (const c of wss.clients) { if (!c.alive) { c.terminate(); continue; } c.alive = false; c.ping(); } }, 20000);
-process.on('SIGTERM', () => { for (const c of wss.clients) c.close(1012); setTimeout(() => process.exit(0), 500); });
+process.on('SIGTERM', () => { stop(); for (const c of wss.clients) c.close(1012); setTimeout(() => process.exit(0), 500); });
 server.listen(process.env.PORT || 10000, '0.0.0.0', () => console.log('relay ready'));
