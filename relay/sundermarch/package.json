@@ -1,2 +1,2 @@
-{ "name": "sundermarch", "version": "0.9.0", "private": true, "type": "module", "description": "Sundermarch: two cities, one battlefield",
+{ "name": "sundermarch", "version": "0.9.1", "private": true, "type": "module", "description": "Sundermarch: two cities, one battlefield",
   "scripts": { "start": "node server/index.js", "test": "node --test test/*.test.js", "balance": "node test/balance.js" }, "dependencies": { "ws": "^8.23.4" } }

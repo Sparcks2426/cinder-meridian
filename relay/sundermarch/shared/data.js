@@ -1,5 +1,5 @@
 // Every rule and price in Sundermarch. Change balance here and run `npm run balance`.
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.1';
 export const DT = 0.1;                       // seconds in one step of the battle
 export const FIELD = { half: 45, wide: 34, city: 67.5, cityWide: 40.5 };   // metres from the middle to a wall, half the field's width, depth of a city, half its width
 export const QUEUE = 8;                      // how many soldiers can wait in line at one building
